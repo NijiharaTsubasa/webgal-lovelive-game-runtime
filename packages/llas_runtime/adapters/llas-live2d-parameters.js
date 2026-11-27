@@ -2,7 +2,7 @@
 // No Live2D deformer, expression queue, or MTN sampling implementation here.
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
-export function llasFaceControls(parameters, defaults = {}) {
+export function llasFaceControls(parameters, defaults = {}, eyeOpen) {
   const value = (id, fallback = 0) => {
     const v = parameters[id] ?? defaults[id] ?? fallback;
     if (!Number.isFinite(v)) throw new Error(`Non-finite face parameter: ${id}`);
@@ -15,7 +15,7 @@ export function llasFaceControls(parameters, defaults = {}) {
     ['R', -1],
   ]) {
     eyes[side] = {
-      open: clamp(value(`PARAM_EYE_${side}_OPEN`, 1), 0, 1.5),
+      open: clamp(eyeOpen?.[side] ?? value(`PARAM_EYE_${side}_OPEN`, 1), 0, 1.5),
       smile: clamp(value(`PARAM_EYE_${side}_SMILE`), 0, 1),
     };
     brows[side] = {

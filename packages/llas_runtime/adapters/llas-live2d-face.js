@@ -239,10 +239,11 @@ export class LlasLive2dFace {
     this.ownedProperties = [...owned.values()];
   }
 
-  setParameters(parameters, defaults = {}) {
+  setParameters(parameters, defaults = {}, eyeOpen) {
     this.parameters = { ...parameters };
     this.defaults = { ...defaults };
-    return llasFaceControls(parameters, defaults);
+    this.eyeOpen = eyeOpen;
+    return llasFaceControls(parameters, defaults, eyeOpen);
   }
 
   beginFrame() {
@@ -259,7 +260,7 @@ export class LlasLive2dFace {
 
   update() {
     this.beginFrame();
-    const controls = llasFaceControls(this.parameters, this.defaults);
+    const controls = llasFaceControls(this.parameters, this.defaults, this.eyeOpen);
     this.captureUnderlay();
     this.applyEyesAndBrows(controls);
     this.applyMouth(controls.mouth);
@@ -432,8 +433,8 @@ export function createExpressionAdapter(context) {
     restore() {
       driver.beginFrame();
     },
-    apply(parameters) {
-      driver.setParameters(parameters);
+    apply(parameters, frame) {
+      driver.setParameters(parameters, undefined, frame?.eyeOpen);
       return driver.update();
     },
     dispose() {

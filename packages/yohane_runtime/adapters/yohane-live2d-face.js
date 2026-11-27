@@ -1,7 +1,7 @@
 import {YohaneFaceRig} from './yohane-face-rig.js';
 
 const clamp = (value, lo, hi) => Math.max(lo, Math.min(hi, value));
-export function yohaneFaceControls(parameters) {
+export function yohaneFaceControls(parameters, eyeOpen) {
   const value = (name, fallback = 0, lo = -1, hi = 1) => {
     const number = parameters[name] ?? fallback;
     if (!Number.isFinite(number)) throw Error(`Non-finite face parameter: ${name}`);
@@ -9,7 +9,7 @@ export function yohaneFaceControls(parameters) {
   };
   return {
     eyes: Object.fromEntries(['L','R'].map(side => [side,{
-      open:value(`PARAM_EYE_${side}_OPEN`,1,0,1.5),smile:value(`PARAM_EYE_${side}_SMILE`,0,0,1),
+      open:clamp(eyeOpen?.[side] ?? value(`PARAM_EYE_${side}_OPEN`,1,0,1.5),0,1.5),smile:value(`PARAM_EYE_${side}_SMILE`,0,0,1),
     }])),
     brows: Object.fromEntries(['L','R'].map(side => [side,{
       x:value(`PARAM_BROW_${side}_X`),y:value(`PARAM_BROW_${side}_Y`),
@@ -53,9 +53,9 @@ export function createExpressionAdapter(context) {
   };
   return {
     restore,
-    apply(parameters) {
+    apply(parameters, frame) {
       restore();
-      const controls=yohaneFaceControls(parameters), next=JSON.stringify(controls), changed=next!==signature;
+      const controls=yohaneFaceControls(parameters, frame?.eyeOpen), next=JSON.stringify(controls), changed=next!==signature;
       underlay=[];
       for(const work of works) {
         for(const {object} of work.objects)for(const index of work.owned) {

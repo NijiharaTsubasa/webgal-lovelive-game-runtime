@@ -24,8 +24,9 @@ export class BoardParameterSelection {
     this.result = {eye: 'Open', mouth: 'Smile', mood: 'neutral'};
   }
 
-  update(parameters) {
-    const l = value(parameters, 'PARAM_EYE_L_OPEN', 1), r = value(parameters, 'PARAM_EYE_R_OPEN', 1);
+  update(parameters, eyeOpen) {
+    const l = eyeOpen?.L ?? value(parameters, 'PARAM_EYE_L_OPEN', 1);
+    const r = eyeOpen?.R ?? value(parameters, 'PARAM_EYE_R_OPEN', 1);
     const smile = (value(parameters, 'PARAM_EYE_L_SMILE') + value(parameters, 'PARAM_EYE_R_SMILE')) * .5;
     const browY = (value(parameters, 'PARAM_BROW_L_Y') + value(parameters, 'PARAM_BROW_R_Y')) * .5;
     const browAngle = (value(parameters, 'PARAM_BROW_L_ANGLE') + value(parameters, 'PARAM_BROW_R_ANGLE')) * .5;
@@ -134,9 +135,9 @@ export function createExpressionAdapter(context) {
   };
   return {
     restore,
-    apply(parameters) {
+    apply(parameters, frame) {
       if (disposed) return;
-      const result = selection.update(parameters);
+      const result = selection.update(parameters, frame?.eyeOpen);
       restore();
       for (let i = 0; i < binding.nodes.length; i++) saved[i] = Number(binding.nodes[i].visible);
       applied = true;

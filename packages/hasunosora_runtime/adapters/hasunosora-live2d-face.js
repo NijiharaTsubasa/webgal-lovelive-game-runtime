@@ -4,7 +4,7 @@ import { createBrowClearance } from './hasunosora-brow-clearance.js';
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const SIDES = ['L', 'R'];
 
-export function hasunosoraFaceControls(parameters, defaults = {}) {
+export function hasunosoraFaceControls(parameters, defaults = {}, eyeOpen) {
   const value = (name, fallback = 0, low = -1, high = 1) => {
     const number = parameters[name] ?? defaults[name] ?? fallback;
     if (!Number.isFinite(number)) throw new Error(`Non-finite face parameter: ${name}`);
@@ -12,7 +12,7 @@ export function hasunosoraFaceControls(parameters, defaults = {}) {
   };
   return {
     eyes: Object.fromEntries(SIDES.map((side) => [side, {
-      open: value(`PARAM_EYE_${side}_OPEN`, 1, 0, 1.5),
+      open: eyeOpen ? clamp(eyeOpen[side], 0, 1.5) : value(`PARAM_EYE_${side}_OPEN`, 1, 0, 1.5),
       smile: value(`PARAM_EYE_${side}_SMILE`, 0, 0, 1),
     }])),
     brows: Object.fromEntries(SIDES.map((side) => [side, {
@@ -298,10 +298,11 @@ export class HasunosoraLive2dFace {
     work.mouthCenter = sum > 0 ? [cx / sum, cy / sum] : [0, 0];
   }
 
-  setParameters(parameters, defaults = {}) {
+  setParameters(parameters, defaults = {}, eyeOpen) {
     this.parameters = { ...parameters };
     this.defaults = { ...defaults };
-    return hasunosoraFaceControls(parameters, defaults);
+    this.eyeOpen = eyeOpen;
+    return hasunosoraFaceControls(parameters, defaults, eyeOpen);
   }
 
   beginFrame() {
@@ -314,7 +315,7 @@ export class HasunosoraLive2dFace {
 
   update() {
     this.beginFrame();
-    const controls = hasunosoraFaceControls(this.parameters, this.defaults);
+    const controls = hasunosoraFaceControls(this.parameters, this.defaults, this.eyeOpen);
     this.underlay = [];
     for (const work of this.workspaces) {
       for (const { object } of work.objects) {
@@ -438,8 +439,8 @@ export function createExpressionAdapter(context) {
   const driver = new HasunosoraLive2dFace(context);
   return {
     restore() { driver.beginFrame(); },
-    apply(parameters) {
-      driver.setParameters(parameters);
+    apply(parameters, frame) {
+      driver.setParameters(parameters, undefined, frame?.eyeOpen);
       return driver.update();
     },
     dispose() { driver.dispose(); },
