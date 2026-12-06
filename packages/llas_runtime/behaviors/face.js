@@ -117,6 +117,8 @@ export default class Face {
     });
     // No scene mutation occurs until all declarations and references are valid.
     this.bindings = resolved;
+    this.poseNames = [...new Set(resolved.flatMap(binding => binding.poses.map(pose => pose.name)))];
+    this.lastWeights = null;
     // Exported hidden renderers need the source Animator's default as their
     // initial scene state, even before the first expression snapshot exists.
     for (const binding of this.bindings) {
@@ -145,16 +147,20 @@ export default class Face {
     this.restore();
     const state = this.context.getExpressionState('integrated');
     if (!this.enabled || !state?.active) return;
-    const outputs = this.bindings.map(binding => evaluateBinding(binding, state.poseWeights));
+    const weights = state.poseWeights;
+    if (!this.lastWeights || this.poseNames.some((name, i) => !Object.is(weights[name] ?? 0, this.lastWeights[i]))) {
+      this.outputs = this.bindings.map(binding => evaluateBinding(binding, weights));
+      this.lastWeights = this.poseNames.map(name => weights[name] ?? 0);
+    }
     this.underlay = this.bindings.map(({ node, property }) => ({
       node, property, value: property === 'visible' ? node.visible : node[property].toArray(),
     }));
     this.bindings.forEach(({ node, property }, index) => {
-      if (property === 'visible') node.visible = outputs[index];
-      else node[property].fromArray(outputs[index]);
+      if (property === 'visible') node.visible = this.outputs[index];
+      else node[property].fromArray(this.outputs[index]);
     });
   }
 
   OnDisable() { this.restore(); }
-  OnDestroy() { this.restore(); this.bindings = []; this.enabled = false; }
+  OnDestroy() { this.restore(); this.bindings = []; this.outputs = null; this.lastWeights = null; this.enabled = false; }
 }
