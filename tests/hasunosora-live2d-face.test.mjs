@@ -155,9 +155,11 @@ function assertRestored(f, original) {
 test('all three neutral domains create independent adapters through the standard context', () => {
   for (const name of groups) {
     const f = fixture(name), before = snapshot(f);
-    const adapter = createExpressionAdapter(f.context);
+    const adapter = createExpressionAdapter({ ...f.context,
+      getPoseParameterRanges: ids => Object.fromEntries(ids.map(id => [id, { min: -1, max: 1 }])) });
     assert.ok(adapter, name);
-    assert.deepEqual(Object.keys(adapter).sort(), ['apply', 'dispose', 'restore']);
+    assert.ok(adapter.poseParameterRanges.PARAM_EYE_L_OPEN);
+    assert.ok(!adapter.poseParameterRanges.PARAM_EYELID_L);
     adapter.apply(Object.freeze({}), { time: 0, delta: 0 });
     adapter.dispose();
     assertRestored(f, before);

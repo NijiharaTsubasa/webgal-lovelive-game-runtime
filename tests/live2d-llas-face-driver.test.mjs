@@ -178,8 +178,10 @@ test('published adapter needs only the standard context and returns null for boa
   const board={...f.character,parts:[{role:'integrated',component:{behaviors:[{name:'LLAS.BoardFace'}]}}]};
   assert.equal(createExpressionAdapter(board),null);
   assert.equal(f.eye.geometry,originalGeometry);
-  const adapter=createExpressionAdapter(f.character);
-  assert.deepEqual(Object.keys(adapter).sort(),['apply','dispose','restore']);
+  const adapter=createExpressionAdapter({...f.character,
+    getPoseParameterRanges: ids => Object.fromEntries(ids.map(id => [id, { min: -1, max: 1 }]))});
+  assert.ok(adapter.poseParameterRanges.PARAM_EYE_L_OPEN);
+  assert.ok(!adapter.poseParameterRanges.PARAM_CHEEK);
   f.weight(f.eye,'close',.3);
   const parameters=Object.freeze({PARAM_EYE_L_OPEN:0,PARAM_MOUTH_OPEN_Y:.6,PARAM_TEAR:.4});
   adapter.apply(parameters,{time:1,delta:0});

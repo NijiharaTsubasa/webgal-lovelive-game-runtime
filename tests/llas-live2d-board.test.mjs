@@ -113,7 +113,10 @@ test('mouth amplitudes retain a stable pattern near boundaries and close without
 });
 
 test('full visibility snapshots restore the current native underlay, leaving signals and unrelated nodes untouched', () => {
-  const f = fixture(), adapter = createExpressionAdapter(f.context);
+  const f = fixture(), adapter = createExpressionAdapter({ ...f.context,
+    getPoseParameterRanges: ids => Object.fromEntries(ids.map(id => [id, { min: -1, max: 1 }])) });
+  assert.ok(adapter.poseParameterRanges.PARAM_BROW_L_ANGLE);
+  assert.ok(!adapter.poseParameterRanges.PARAM_EYE_BALL_X);
   const initial = [...f.nodes].map(([name, node]) => [name, node.visible]);
   f.weights.fill(.65);
   adapter.apply({...eyes('SMILE', .8), PARAM_MOUTH_FORM_01: .5});

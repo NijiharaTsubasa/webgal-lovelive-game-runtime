@@ -38,7 +38,11 @@ test('Yohane adapter is selected by motionGroup and accepts missing optional sou
 });
 
 test('left/right blink, mouth and brows are independently controlled at non-endpoints',()=>{
-  const f=fixture(), adapter=createExpressionAdapter(f.context);
+  const f=fixture(), adapter=createExpressionAdapter({ ...f.context,
+    getPoseParameterRanges: ids => Object.fromEntries(ids.map(id => [id, { min: -1, max: 1 }])) });
+  assert.ok(adapter.poseParameterRanges.PARAM_BROW_L_FORM);
+  assert.ok(adapter.poseParameterRanges.PARAM_EYE_L_SMILE);
+  assert.ok(!adapter.poseParameterRanges.PARAM_EYE_BALL_X);
   adapter.apply({PARAM_EYE_L_OPEN:.35,PARAM_EYE_R_OPEN:1,PARAM_MOUTH_OPEN_Y:.6,PARAM_BROW_R_Y:.5});
   assert.ok(vertex(f.mesh,3)[2]<.10);assert.equal(vertex(f.mesh,0)[2],f.geometry.attributes.position.getZ(0));
   assert.ok(vertex(f.mesh,12)[2]<.04);assert.ok(vertex(f.mesh,6)[2]>.13);

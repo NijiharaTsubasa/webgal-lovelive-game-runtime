@@ -438,6 +438,14 @@ export function createExpressionAdapter(context) {
   if (!context.parts.some((part) => HASUNOSORA_FACE_PROFILES[part.component.motionGroup])) return null;
   const driver = new HasunosoraLive2dFace(context);
   return {
+    poseParameterRanges: context.getPoseParameterRanges?.([
+      ...SIDES.flatMap(side => [`PARAM_EYE_${side}_OPEN`, `PARAM_EYE_${side}_SMILE`,
+        ...['X', 'Y', 'ANGLE', 'FORM'].map(axis => `PARAM_BROW_${side}_${axis}`)]),
+      'PARAM_EYE_BALL_X', 'PARAM_EYE_BALL_Y', 'PARAM_EYE_SCALE',
+      'PARAM_MOUTH_OPEN_Y', 'PARAM_MOUTH_FORM_01', 'PARAM_MOUTH_SCALE', 'PARAM_MOUTH_FORM_Y',
+      ...(driver.parts.Face.some(work => work.target('Other_Tear')) ? ['PARAM_TEAR'] : []),
+      ...(driver.parts.Eye.some(work => work.highlightMask.some(Boolean)) ? ['PARAM_EYE_HIGHLIGHT'] : []),
+    ]),
     restore() { driver.beginFrame(); },
     apply(parameters, frame) {
       driver.setParameters(parameters, undefined, frame?.eyeOpen);

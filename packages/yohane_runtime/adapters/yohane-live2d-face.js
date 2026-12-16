@@ -53,6 +53,18 @@ export function createExpressionAdapter(context) {
   };
   return {
     restore,
+    poseParameterRanges: context.getPoseParameterRanges?.([
+      ...['L', 'R'].flatMap(side => [
+        `PARAM_EYE_${side}_OPEN`,
+        ...(works.some(work => work.kind === 'head' &&
+          (work.channels.has('eye_close_smile') || work.channels.has('ruby_eye_close_smile'))) ? [`PARAM_EYE_${side}_SMILE`] : []),
+        ...(works.some(work => work.kind === 'head' && work.browBounds[side].width >= 0)
+          ? ['X', 'Y', 'ANGLE', 'FORM'].map(axis => `PARAM_BROW_${side}_${axis}`) : []),
+      ]),
+      'PARAM_MOUTH_OPEN_Y', 'PARAM_MOUTH_FORM_01', 'PARAM_MOUTH_SCALE', 'PARAM_MOUTH_FORM_Y',
+      ...(eyes.length ? ['PARAM_EYE_BALL_X', 'PARAM_EYE_BALL_Y', 'PARAM_EYE_SCALE'] : []),
+      ...(works.some(work => work.kind === 'eye' && work.channels.has('hilight_down')) ? ['PARAM_EYE_HIGHLIGHT'] : []),
+    ]),
     apply(parameters, frame) {
       restore();
       const controls=yohaneFaceControls(parameters, frame?.eyeOpen), next=JSON.stringify(controls), changed=next!==signature;

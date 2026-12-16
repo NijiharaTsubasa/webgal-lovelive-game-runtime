@@ -60,7 +60,11 @@ test('the face adapter restores crease geometry and clears a previous expression
   geometry.userData.garupaEyelid = { left: [0, 1, 2] };
   const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
   f.root.add(mesh);
-  const driver = createExpressionAdapter(f.context);
+  const driver = createExpressionAdapter({ ...f.context,
+    getPoseParameterRanges: ids => Object.fromEntries(ids.map(id => [id, { min: -1, max: 1 }])) });
+  assert.ok(driver.poseParameterRanges.PARAM_EYELID_L);
+  assert.ok(!driver.poseParameterRanges.PARAM_EYELID_R);
+  assert.ok(!driver.poseParameterRanges.PARAM_MOUTH_FORM_Y);
   driver.apply({ PARAM_EYELID_L: -1, PARAM_EYE_L_OPEN: .6 });
   assert.ok(mesh.geometry.attributes.position.getY(0) < 1);
   driver.apply({ PARAM_EYE_L_OPEN: 1 });

@@ -149,6 +149,28 @@ export class GarupaLive2dFace {
     this.brows = createBrowDriver(context, part, this.bindings);
     this.eyes = new GarupaEyeDriver(context, part, caps.size > 0);
     this.eyelids = createEyelidDriver(context, part, this.bindings, eyelidCurve(characterId));
+    const poseParameters = SIDES.flatMap((side, index) => {
+      const [close, closedSmile, openSmile, wide] = this.eyeStrengths[index];
+      return [
+        ...(close || closedSmile || openSmile || wide ? [`PARAM_EYE_${side}_OPEN`] : []),
+        ...(closedSmile || openSmile ? [`PARAM_EYE_${side}_SMILE`] : []),
+        ...(this.eyelids.targets.some((target) => target.sides[index].indices.length && target.sides[index].curve)
+          ? [`PARAM_EYELID_${side}`] : []),
+        ...(this.brows.targets.some((target) => target.sides[side].indices.length)
+          ? ['X', 'Y', 'ANGLE', 'FORM'].map(axis => `PARAM_BROW_${side}_${axis}`) : []),
+      ];
+    });
+    if (this.eyeStrengths.some((strengths) => strengths[4] || strengths[5])) poseParameters.push('PARAM_EYE_FORM');
+    if (this.eyes.bindings.some((binding) => binding.gazeRoot)) poseParameters.push('PARAM_EYE_BALL_X', 'PARAM_EYE_BALL_Y');
+    if (this.eyes.bindings.some((binding) => !binding.highlight)) poseParameters.push('PARAM_EYE_SCALE');
+    if (this.eyes.bindings.some((binding) => binding.highlight)) poseParameters.push('PARAM_EYE_HIGHLIGHT');
+    if (Object.values(this.mouthBases).some((weights) => weights.some(Boolean))) {
+      poseParameters.push('PARAM_MOUTH_OPEN_Y');
+    }
+    if ([...Object.values(this.mouthAnchors), this.mouthBases.smileOpen, this.mouthBases.negativeStrongOpen].some((weights) => weights.some(Boolean))) {
+      poseParameters.push('PARAM_MOUTH_FORM_01');
+    }
+    this.poseParameterRanges = context.getPoseParameterRanges?.(poseParameters);
   }
 
   compile(vector) {
@@ -252,7 +274,10 @@ export function createFocusAdapter(context) {
   const part = context.parts.find((entry) => entry.component.motionGroup === 'garupa' && entry.role === 'head');
   if (!part) return null;
   const eyes = new GarupaEyeDriver(context, part, sourceCaps(part.component).size > 0);
+  const left = context.root.getObjectByName('LEye_Ctrl');
+  const right = context.root.getObjectByName('REye_Ctrl');
   return {
+    eyeNodes: left && right ? [left, right] : undefined,
     restore() { eyes.restore(); },
     apply({ x, y }) { eyes.apply(x, y, 0, 0); },
     dispose() { eyes.dispose(); },

@@ -134,6 +134,11 @@ export function createExpressionAdapter(context) {
     applied = false;
   };
   return {
+    poseParameterRanges: context.getPoseParameterRanges?.([
+      ...['L', 'R'].flatMap(side => [`PARAM_EYE_${side}_OPEN`, `PARAM_EYE_${side}_SMILE`,
+        ...['Y', 'ANGLE', 'FORM'].map(axis => `PARAM_BROW_${side}_${axis}`)]),
+      'PARAM_EYE_FORM', 'PARAM_MOUTH_OPEN_Y', 'PARAM_MOUTH_FORM_01', 'PARAM_CHEEK', 'PARAM_CHEEK2',
+    ]),
     restore,
     apply(parameters, frame) {
       if (disposed) return;
